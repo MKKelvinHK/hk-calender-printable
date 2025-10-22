@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yearly Planner - Hong Kong</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Basic styling for the page */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f6;
+            padding: 2rem;
+            color: #333;
+        }
+
+        /* Styling for the control elements (input and button) */
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background-color: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .controls label {
+            font-weight: 500;
+            margin-right: 0.5rem;
+        }
+
+        .controls input {
+            width: 100px;
+            padding: 0.5rem;
+            border: 1px solid #ccc;
+            border-radius: 0.375rem;
+            text-align: center;
+        }
+
+        .controls button {
+            padding: 0.5rem 1rem;
+            margin-left: 0.5rem;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .controls button:hover {
+            background-color: #0056b3;
+        }
+
+        /* Main table styling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            background-color: white;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+        }
+
+        /* Table header (days 1-31) and month column */
+        th, td {
+            border: 1px solid #ddd;
+            padding: 0.5rem;
+            /* height: 80px; */ /* This created the empty space like in your image */
+            text-align: left;
+            vertical-align: top; /* Aligns the day number to the top */
+            width: 2.9%; /* (100% - 7% for month col) / 31 days */
+        }
+
+        /* Header row specific styling */
+        thead th {
+            background-color: #f9fafb;
+            font-weight: 500;
+            text-align: center;
+            padding: 0.75rem 0.5rem;
+            height: auto;
+            color: #555;
+        }
+
+        /* Month column header styling */
+        th.month-header {
+            width: 7%;
+            font-weight: 500;
+            background-color: #f9fafb;
+            text-align: center;
+        }
+        
+        /* Give empty rows a set height for writing */
+        .empty-planner-row td {
+            height: 28px; /* Height for each writing line */
+            padding: 0; /* No padding needed for empty cells */
+        }
+        
+        /* Adjust rowspan-ed month header to align top */
+        th.month-header[rowspan] {
+            vertical-align: top;
+            padding-top: 0.5rem;
+        }
+
+        /* Cell for the day number */
+        .day-number {
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        /* --- Color Coding Classes --- */
+
+        /* A standard day cell */
+        .day-cell {
+            background-color: #ffffff;
+        }
+
+        /* A day that doesn't exist (e.g., Feb 30) */
+        .noday {
+            background-color: #f0f0f0;
+            opacity: 0.6;
+        }
+
+        /* A Sunday */
+        .sunday {
+            background-color: #f8d7da; /* Light red */
+            color: #721c24;
+        }
+
+        /* A Hong Kong Public Holiday */
+        .holiday {
+            background-color: #fff3cd; /* Light yellow */
+            color: #856404;
+        }
+
+        /* A holiday that is ALSO a Sunday */
+        .holiday.sunday {
+            /* You can choose a mixed color or let one override.
+               Let's make holiday yellow win, but keep the red text. */
+            background-color: #fff3cd;
+            color: #721c24;
+        }
+
+        /* Print-specific styles */
+        @media print {
+            body {
+                padding: 0;
+                background-color: white;
+            }
+
+            /* Hide the controls when printing */
+            .controls {
+                display: none;
+            }
+
+            table {
+                box-shadow: none;
+                width: 100%;
+                /* Ensure borders are thin and black for printing */
+                border: 1px solid #000;
+            }
+
+            th, td {
+                border: 1px solid #000;
+                padding: 4px;
+                font-size: 9pt;
+                /* height: 2.5cm; */ /* Adjust height for A4 */
+            }
+
+            th.month-header {
+                 font-size: 10pt;
+            }
+            
+            thead th {
+                 font-size: 9pt;
+            }
+            
+            /* Print heights */
+            tbody tr:not(.empty-planner-row) td {
+                 height: 0.7cm;
+                 padding: 4px;
+            }
+            .empty-planner-row td {
+                height: 0.6cm;
+                padding: 0;
+            }
+
+            /* Ensure backgrounds are printed */
+            .sunday {
+                background-color: #f8d7da !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .holiday {
+                background-color: #fff3cd !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .noday {
+                background-color: #f0f0f0 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            /* Set A4 landscape layout */
+            @page {
+                size: A4 landscape;
+                margin: 0.5cm;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- UI Controls -->
+    <div class="controls">
+        <label for="year-input">Year:</label>
+        <input type="number" id="year-input" value="2025" min="1900" max="2100">
+        <button id="generate-btn">Generate</button>
+    </div>
+
+    <!-- Calendar Table -->
+    <table id="calendar-table">
+        <thead>
+            <tr>
+                <th class="month-header">月</th>
+                <!-- Generate headers for days 1-31 -->
+                <script>
+                    for (let i = 1; i <= 31; i++) {
+                        document.write(`<th>${i}</th>`);
+                    }
+                </script>
+            </tr>
+        </thead>
+        <tbody id="calendar-body">
+            <!-- Calendar rows will be generated by JavaScript -->
+        </tbody>
+    </table>
+
+    <script>
+        // --- REMOVED hard-coded holiday list ---
+        
+        const monthNames = [
+            '一月', '二月', '三月', '四月', '五月', '六月',
+            '七月', '八月', '九月', '十月', '十一月', '十二月'
+        ];
+
+        const yearInput = document.getElementById('year-input');
+        const generateBtn = document.getElementById('generate-btn');
+        const calendarBody = document.getElementById('calendar-body');
+
+        /**
+         * --- NEW FUNCTION ---
+         * Fetches public holidays for Hong Kong for a given year.
+         * Uses the Nager.Date API, which is free and requires no auth.
+         * Returns a Set of date strings (e.g., "2025-01-01") for fast lookup.
+         */
+        async function fetchHolidays(year) {
+            const apiUrl = `https://date.nager.at/api/v3/PublicHolidays/${year}/HK`;
+            try {
+                const response = await fetch(apiUrl);
+                if (!response.ok) {
+                    console.error('Failed to fetch holidays: Network response was not ok.');
+                    return new Set(); // Return empty set on failure
+                }
+                const holidays = await response.json();
+                
+                // Extract just the dates into a Set
+                const holidayDates = new Set(holidays.map(holiday => holiday.date));
+                console.log(`Fetched ${holidayDates.size} holidays for ${year}`);
+                return holidayDates;
+            } catch (error) {
+                console.error('Error fetching holidays:', error);
+                console.warn('Could not auto-fetch holidays. The API might be down or blocked. Manual clicking is still enabled.');
+                return new Set(); // Return empty set on error
+            }
+        }
+
+        /**
+         * --- MODIFIED FUNCTION ---
+         * Now async. Fetches holidays before generating the calendar.
+         */
+        async function generateCalendar(year) {
+            // Clear the existing calendar body and show loading
+            calendarBody.innerHTML = '<tr><td colspan="32" style="text-align: center; padding: 2rem; height: 300px; vertical-align: middle;">Fetching holidays for ' + year + '...</td></tr>';
+            
+            // Fetch the holidays first
+            const holidaySet = await fetchHolidays(year);
+            
+            // Clear loading message
+            calendarBody.innerHTML = '';
+
+            // Loop through each month (0 = Jan, 11 = Dec)
+            for (let month = 0; month < 12; month++) {
+                const monthRow = document.createElement('tr');
+
+                // 1. Add Month Header Cell
+                const monthHeader = document.createElement('th');
+                monthHeader.className = 'month-header';
+                monthHeader.textContent = monthNames[month];
+                monthHeader.setAttribute('rowspan', '4'); // Make the month cell span 4 rows
+                monthRow.appendChild(monthHeader);
+
+                // Get the total number of days in the current month
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+                // 2. Add Day Cells (1 to 31)
+                for (let day = 1; day <= 31; day++) {
+                    const cell = document.createElement('td');
+                    let cellClasses = ['day-cell'];
+                    let cellContent = '';
+
+                    if (day > daysInMonth) {
+                        // This day doesn't exist for the month (e.g., Feb 31)
+                        cellClasses.push('noday');
+                    } else {
+                        // This is a valid day
+                        const date = new Date(year, month, day);
+                        const dayOfWeek = date.getDay(); // 0 = Sunday, 1 = Monday, ...
+                        
+                        // Format date to YYYY-MM-DD for holiday check
+                        const dateString = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+
+                        // Check for Sunday
+                        if (dayOfWeek === 0) {
+                            cellClasses.push('sunday');
+                        }
+
+                        // --- MODIFIED HOLIDAY CHECK ---
+                        // Check for Holiday from the fetched Set
+                        if (holidaySet.has(dateString)) {
+                            cellClasses.push('holiday');
+                        }
+                        
+                        // Set the content to just the day number
+                        cellContent = `<div class="day-number">${day}</div>`;
+                    }
+
+                    cell.className = cellClasses.join(' ');
+                    cell.innerHTML = cellContent;
+                    monthRow.appendChild(cell);
+                }
+
+                // Add the completed month row to the table body
+                calendarBody.appendChild(monthRow);
+                
+                // --- ADD 3 EMPTY ROWS ---
+                for (let i = 0; i < 3; i++) {
+                    const emptyRow = document.createElement('tr');
+                    emptyRow.className = 'empty-planner-row';
+                    
+                    // No month header cell needed due to rowspan
+                    
+                    // Add 31 empty cells
+                    for (let day = 1; day <= 31; day++) {
+                        const emptyCell = document.createElement('td');
+                        
+                        // Shade 'noday' cells gray to match the header row
+                        if (day > daysInMonth) {
+                            emptyCell.className = 'noday';
+                        }
+                        
+                        emptyRow.appendChild(emptyCell);
+                    }
+                    calendarBody.appendChild(emptyRow);
+                }
+            }
+        }
+
+        // --- Event Listeners (MODIFIED) ---
+
+        // Generate calendar on button click (now async)
+        generateBtn.addEventListener('click', async () => {
+            const year = parseInt(yearInput.value, 10);
+            if (year) {
+                await generateCalendar(year);
+            }
+        });
+
+        // Generate the default calendar (2025) on page load (now async)
+        document.addEventListener('DOMContentLoaded', async () => {
+            await generateCalendar(2025);
+        });
+
+        // --- Add click listener to toggle holidays ---
+        calendarBody.addEventListener('click', (event) => {
+            let targetCell = event.target;
+
+            // Check if the click was on the day-number div inside the cell
+            if (targetCell.classList.contains('day-number')) {
+                targetCell = targetCell.parentElement; // Get the parent TD
+            }
+
+            // Check if it's a valid day cell (TD tag) and not a 'noday' cell
+            if (targetCell.tagName === 'TD' && targetCell.classList.contains('day-cell') && !targetCell.classList.contains('noday')) {
+                // Toggle the 'holiday' class
+                targetCell.classList.toggle('holiday');
+            }
+        });
+
+    </script>
+</body>
+</html>
+
